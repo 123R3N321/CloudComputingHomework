@@ -1,0 +1,42 @@
+project_name             = "cloud-hw1"
+environment              = "dev"
+region                   = "us-east-1"
+account_id               = "123456789012"
+
+swagger_template_path    = "../swagger/swagger.yaml"
+api_stage_name           = "prod"
+
+frontend_bucket_name     = "cloud-hw1-frontend-dev"
+frontend_index_document  = "index.html"
+frontend_error_document  = "error.html"
+
+lambda_artifact_bucket   = "cloud-hw1-lambda-artifacts"
+lambda_artifact_keys = {
+  lf0 = "lf0.zip"
+  lf1 = "lf1.zip"
+  lf2 = "lf2.zip"
+}
+
+lex_bot_name             = "DiningConciergeBot"
+lex_locale               = "en_US"
+lex_child_directed       = false
+lex_slot_type_ids = {
+  location     = "slot-type-id-location"
+  cuisine      = "slot-type-id-cuisine"
+  dining_time  = "slot-type-id-dining-time"
+  party_size   = "slot-type-id-party-size"
+  email        = "slot-type-id-email"
+}
+
+dynamodb_table_name      = "yelp-restaurants"
+sqs_queue_name           = "dining-requests"
+ses_email_identity       = "you@example.com"
+
+opensearch_domain_name        = "restaurants-search"
+opensearch_engine_version     = "OpenSearch_2.19"
+opensearch_instance_type      = "t3.small.search"
+opensearch_volume_size        = 10
+opensearch_master_user_name   = "master-user"
+opensearch_master_user_password = "change-this-password"
+
+scheduler_expression      = "rate(1 minute)"
