@@ -98,7 +98,7 @@ module "lambda_lf0" {
   extra_policy_json = [data.aws_iam_policy_document.lf0_policy.json]
   environment_vars  = {
     LEX_BOT_ID       = module.lex.bot_id
-    LEX_BOT_ALIAS_ID = "TSTALIASID"
+    LEX_BOT_ALIAS_ID = var.lex_bot_alias_id
     LEX_LOCALE       = var.lex_locale
   }
 }

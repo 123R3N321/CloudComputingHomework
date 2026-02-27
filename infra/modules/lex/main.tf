@@ -90,11 +90,17 @@ resource "aws_lexv2models_slot_type" "location" {
   bot_version = "DRAFT"
   locale_id   = var.locale
   name        = "LocationType"
-  parent_slot_type_signature = "AMAZON.City"
   depends_on  = [aws_lexv2models_bot_locale.locale]
 
   value_selection_setting {
     resolution_strategy = "OriginalValue"
+  }
+
+  slot_type_values {
+    sample_value { value = "Manhattan" }
+  }
+  slot_type_values {
+    sample_value { value = "New York" }
   }
 }
 
@@ -131,11 +137,17 @@ resource "aws_lexv2models_slot_type" "dining_time" {
   bot_version = "DRAFT"
   locale_id   = var.locale
   name        = "DiningTimeType"
-  parent_slot_type_signature = "AMAZON.Time"
   depends_on  = [aws_lexv2models_bot_locale.locale]
 
   value_selection_setting {
     resolution_strategy = "OriginalValue"
+  }
+
+  slot_type_values {
+    sample_value { value = "7 pm" }
+  }
+  slot_type_values {
+    sample_value { value = "8:30 pm" }
   }
 }
 
@@ -144,11 +156,17 @@ resource "aws_lexv2models_slot_type" "party_size" {
   bot_version = "DRAFT"
   locale_id   = var.locale
   name        = "PartySizeType"
-  parent_slot_type_signature = "AMAZON.Number"
   depends_on  = [aws_lexv2models_bot_locale.locale]
 
   value_selection_setting {
     resolution_strategy = "OriginalValue"
+  }
+
+  slot_type_values {
+    sample_value { value = "2" }
+  }
+  slot_type_values {
+    sample_value { value = "4" }
   }
 }
 
@@ -157,11 +175,17 @@ resource "aws_lexv2models_slot_type" "email" {
   bot_version = "DRAFT"
   locale_id   = var.locale
   name        = "EmailType"
-  parent_slot_type_signature = "AMAZON.EmailAddress"
   depends_on  = [aws_lexv2models_bot_locale.locale]
 
   value_selection_setting {
     resolution_strategy = "OriginalValue"
+  }
+
+  slot_type_values {
+    sample_value { value = "user@example.com" }
+  }
+  slot_type_values {
+    sample_value { value = "test@example.com" }
   }
 }
 

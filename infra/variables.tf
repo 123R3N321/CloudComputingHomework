@@ -69,6 +69,12 @@ variable "lex_locale" {
   default     = "en_US"
 }
 
+variable "lex_bot_alias_id" {
+  type        = string
+  description = "Lex bot alias ID (created manually for now)."
+  default     = "TSTALIASID"
+}
+
 variable "lex_child_directed" {
   type        = bool
   description = "Whether the Lex bot is child directed."

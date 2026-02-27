@@ -13,6 +13,7 @@ frontend_error_document  = "chat.html"
 lex_bot_name             = "DiningConciergeBot"
 lex_locale               = "en_US"
 lex_child_directed       = false
+lex_bot_alias_id         = "TSTALIASID"
 
 dynamodb_table_name      = "yelp-restaurants"
 sqs_queue_name           = "dining-requests"
