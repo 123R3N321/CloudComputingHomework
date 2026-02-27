@@ -1,5 +1,6 @@
 import json
 import os
+import random
 
 import boto3
 
@@ -15,6 +16,25 @@ def _get_slot_value(slots, name):
   if not value:
     return None
   return value.get("interpretedValue") or value.get("originalValue")
+
+
+def _set_slot_value(slots, name, value):
+  slots[name] = {
+    "value": {
+      "originalValue": value,
+      "interpretedValue": value,
+      "resolvedValues": [value],
+    }
+  }
+
+
+def _extract_email(text):
+  if not text:
+    return None
+  text = text.strip()
+  if "@" not in text or "." not in text:
+    return None
+  return text
 
 
 def _message(text):
@@ -46,6 +66,38 @@ def _send_request_to_sqs(request_payload):
   sqs.send_message(QueueUrl=queue_url, MessageBody=json.dumps(request_payload))
 
 
+def _fetch_restaurants(table_name, cuisine, sample_size=3):
+  dynamodb = boto3.resource("dynamodb")
+  table = dynamodb.Table(table_name)
+  response = table.scan(
+    FilterExpression=boto3.dynamodb.conditions.Attr("cuisine").eq(cuisine)
+  )
+  items = response.get("Items", [])
+  while "LastEvaluatedKey" in response and len(items) < 200:
+    response = table.scan(
+      ExclusiveStartKey=response["LastEvaluatedKey"],
+      FilterExpression=boto3.dynamodb.conditions.Attr("cuisine").eq(cuisine)
+    )
+    items.extend(response.get("Items", []))
+  if not items:
+    return []
+  sample_size = min(sample_size, len(items))
+  return random.sample(items, sample_size)
+
+
+def _format_suggestions(restaurants, cuisine, party_size, dining_time):
+  if not restaurants:
+    return "Sorry, I couldn't find any matching restaurants right now."
+  lines = [
+    f"Here are my {cuisine} suggestions for {party_size} people at {dining_time}:"
+  ]
+  for idx, restaurant in enumerate(restaurants, start=1):
+    name = restaurant.get("name", "Unknown")
+    address = restaurant.get("address", "Unknown address")
+    lines.append(f"{idx}. {name}, located at {address}")
+  return " ".join(lines)
+
+
 def lambda_handler(event, context):
   session_state = event.get("sessionState", {})
   intent = session_state.get("intent", {})
@@ -69,6 +121,12 @@ def lambda_handler(event, context):
                         "Sorry, I can only support Manhattan. Please enter a valid location.")
 
   for slot_name in SLOT_ORDER:
+    if slot_name == "Email" and not _get_slot_value(slots, "Email"):
+      email = _extract_email(event.get("inputTranscript"))
+      if email:
+        _set_slot_value(slots, "Email", email)
+        intent["slots"] = slots
+        continue
     if not _get_slot_value(slots, slot_name):
       prompt_map = {
         "Location": "What city or area are you looking to dine in?",
@@ -91,4 +149,15 @@ def lambda_handler(event, context):
     _send_request_to_sqs(payload)
     session_attrs["requestSent"] = "true"
 
-  return _close(session_state, "You’re all set. Expect my suggestions shortly! Have a good day.")
+  table_name = os.environ.get("DYNAMODB_TABLE_NAME", "yelp-restaurants")
+  restaurants = _fetch_restaurants(table_name, payload["cuisine"])
+  suggestions = _format_suggestions(
+    restaurants,
+    payload["cuisine"],
+    payload["party_size"],
+    payload["dining_time"],
+  )
+  return _close(
+    session_state,
+    f"You’re all set. {suggestions} I will also email you shortly!"
+  )

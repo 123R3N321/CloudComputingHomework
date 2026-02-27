@@ -36,6 +36,16 @@ data "aws_iam_policy_document" "lf1_policy" {
     ]
     resources = [module.sqs.queue_arn]
   }
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:Query",
+      "dynamodb:Scan"
+    ]
+    resources = [module.dynamodb.table_arn]
+  }
 }
 
 data "aws_iam_policy_document" "lf2_policy" {
@@ -113,6 +123,7 @@ module "lambda_lf1" {
   extra_policy_json = [data.aws_iam_policy_document.lf1_policy.json]
   environment_vars  = {
     SQS_QUEUE_URL = module.sqs.queue_url
+    DYNAMODB_TABLE_NAME = module.dynamodb.table_name
   }
 }
 

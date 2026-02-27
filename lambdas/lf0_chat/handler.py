@@ -28,6 +28,17 @@ def _extract_message(payload):
     return None
 
 
+def _extract_session_id(payload, fallback):
+  try:
+    messages = payload.get("messages", [])
+    if not messages:
+      return fallback
+    session_id = messages[0].get("unstructured", {}).get("id")
+    return session_id or fallback
+  except AttributeError:
+    return fallback
+
+
 def lambda_handler(event, context):
   body = event.get("body", "")
   if event.get("isBase64Encoded"):
@@ -47,15 +58,27 @@ def lambda_handler(event, context):
       }]
     })
 
+  session_id = _extract_session_id(payload, context.aws_request_id)
+
   client = boto3.client("lexv2-runtime")
   try:
     lex_response = client.recognize_text(
       botId=os.environ["LEX_BOT_ID"],
       botAliasId=os.environ["LEX_BOT_ALIAS_ID"],
       localeId=os.environ.get("LEX_LOCALE", "en_US"),
-      sessionId=context.aws_request_id,
+      sessionId=session_id,
       text=text,
     )
+    dialog_action = lex_response.get("sessionState", {}).get("dialogAction", {})
+    intent = lex_response.get("sessionState", {}).get("intent", {})
+    print(json.dumps({
+      "sessionId": session_id,
+      "input": text,
+      "intent": intent.get("name"),
+      "dialogAction": dialog_action.get("type"),
+      "slotToElicit": dialog_action.get("slotToElicit"),
+      "messagesCount": len(lex_response.get("messages", []) or []),
+    }))
     lex_messages = lex_response.get("messages", [])
     if not lex_messages:
       raise ValueError("Empty Lex response")
