@@ -96,6 +96,6 @@ resource "aws_s3_object" "config" {
 
   bucket       = aws_s3_bucket.website.id
   key          = "assets/js/config.js"
-  content      = "window.API_BASE_URL = \"${var.api_invoke_url}/v1\";"
+  content      = "window.API_BASE_URL = \"${var.api_invoke_url}\";"
   content_type = "application/javascript"
 }

@@ -5,7 +5,6 @@ info:
   version: 1.0.0
 schemes:
   - https
-basePath: /v1
 produces:
   - application/json
 paths:
@@ -60,8 +59,9 @@ paths:
               type: string
       x-amazon-apigateway-integration:
         type: mock
+        passthroughBehavior: when_no_match
         requestTemplates:
-          application/json: '{\"statusCode\": 200}'
+          application/json: "{\"statusCode\": 200}"
         responses:
           default:
             statusCode: '200'
@@ -69,6 +69,8 @@ paths:
               method.response.header.Access-Control-Allow-Headers: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
               method.response.header.Access-Control-Allow-Methods: "'OPTIONS,POST'"
               method.response.header.Access-Control-Allow-Origin: "'*'"
+            responseTemplates:
+              application/json: ""
 definitions:
   BotRequest:
     type: object
