@@ -19,7 +19,10 @@
 - Lex locale build requires slot priorities in `DiningSuggestionsIntent` (set in console for now).
 
 ## Manual setup (console)
-- **Lex locale build**: In Lex V2 console, set slot priorities for `DiningSuggestionsIntent` in this order: `Location`, `Cuisine`, `DiningTime`, `NumberOfPeople`, `Email`, then build the `en_US` locale.
+- **Lex setup (intents + build)**:
+  - Verify intents exist: `GreetingIntent`, `ThankYouIntent`, `DiningSuggestionsIntent`.
+  - In `DiningSuggestionsIntent`, set slot priorities in this order: `Location`, `Cuisine`, `DiningTime`, `NumberOfPeople`, `Email`.
+  - Build the `en_US` locale and wait until it is `Built` (or `ReadyExpressTesting`).
 - **Lex alias**: Create an alias (ex. `prod`) and enable the LF1 Lambda code hook. Copy the alias ID into `lex_bot_alias_id` in `dev.tfvars`.
 - **SES verification**: Verify the sender email configured in `ses_email_identity`.
 - **Yelp API key**: Manage your Yelp API key here: [Yelp Developers](https://www.yelp.com/developers/v3/manage_app?utm_source=web&utm_medium=starter-tier&utm_campaign=signup).
