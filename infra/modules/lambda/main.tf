@@ -47,6 +47,8 @@ resource "aws_lambda_function" "function" {
   s3_bucket     = var.s3_bucket
   s3_key        = var.s3_key
   s3_object_version = var.s3_object_version
+  filename      = var.filename
+  source_code_hash = var.source_code_hash
   timeout       = var.timeout
   memory_size   = var.memory_size
 

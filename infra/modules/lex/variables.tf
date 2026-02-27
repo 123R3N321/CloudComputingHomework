@@ -18,9 +18,4 @@ variable "lambda_hook_arn" {
   description = "Lambda ARN for Lex code hook."
 }
 
-variable "slot_type_ids" {
-  type = map(string)
-  description = "Slot type IDs for DiningSuggestionsIntent slots."
-  default     = {}
-}
 

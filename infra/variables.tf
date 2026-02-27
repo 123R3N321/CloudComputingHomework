@@ -41,24 +41,15 @@ variable "frontend_bucket_name" {
 variable "frontend_index_document" {
   type        = string
   description = "Index document for website hosting."
-  default     = "index.html"
+  default     = "chat.html"
 }
 
 variable "frontend_error_document" {
   type        = string
   description = "Error document for website hosting."
-  default     = "error.html"
+  default     = "chat.html"
 }
 
-variable "lambda_artifact_bucket" {
-  type        = string
-  description = "S3 bucket holding Lambda deployment artifacts."
-}
-
-variable "lambda_artifact_keys" {
-  type        = map(string)
-  description = "S3 keys for Lambda artifacts. Keys: lf0, lf1, lf2."
-}
 
 variable "lambda_runtime" {
   type        = string
@@ -84,11 +75,6 @@ variable "lex_child_directed" {
   default     = false
 }
 
-variable "lex_slot_type_ids" {
-  type = map(string)
-  description = "Slot type IDs for Lex slots (location, cuisine, dining_time, party_size, email)."
-  default     = {}
-}
 
 variable "dynamodb_table_name" {
   type        = string
@@ -105,42 +91,6 @@ variable "sqs_queue_name" {
 variable "ses_email_identity" {
   type        = string
   description = "SES email identity to verify and use for sending."
-}
-
-variable "opensearch_domain_name" {
-  type        = string
-  description = "OpenSearch domain name."
-  default     = "restaurants-search"
-}
-
-variable "opensearch_engine_version" {
-  type        = string
-  description = "OpenSearch engine version."
-  default     = "OpenSearch_2.19"
-}
-
-variable "opensearch_instance_type" {
-  type        = string
-  description = "OpenSearch instance type."
-  default     = "t3.small.search"
-}
-
-variable "opensearch_volume_size" {
-  type        = number
-  description = "EBS volume size for OpenSearch."
-  default     = 10
-}
-
-variable "opensearch_master_user_name" {
-  type        = string
-  description = "OpenSearch master user name."
-  default     = "master-user"
-}
-
-variable "opensearch_master_user_password" {
-  type        = string
-  description = "OpenSearch master user password."
-  sensitive   = true
 }
 
 variable "scheduler_expression" {

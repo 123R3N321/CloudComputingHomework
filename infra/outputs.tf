@@ -18,11 +18,6 @@ output "sqs_queue_url" {
   description = "SQS queue URL."
 }
 
-output "opensearch_endpoint" {
-  value       = module.opensearch.endpoint
-  description = "OpenSearch endpoint."
-}
-
 output "dynamodb_table_name" {
   value       = module.dynamodb.table_name
   description = "DynamoDB table name."

@@ -1,0 +1,94 @@
+import json
+import os
+
+import boto3
+
+SLOT_ORDER = ["Location", "Cuisine", "DiningTime", "NumberOfPeople", "Email"]
+SUPPORTED_LOCATION = "manhattan"
+
+
+def _get_slot_value(slots, name):
+  slot = slots.get(name) if slots else None
+  if not slot:
+    return None
+  value = slot.get("value")
+  if not value:
+    return None
+  return value.get("interpretedValue") or value.get("originalValue")
+
+
+def _message(text):
+  return {"contentType": "PlainText", "content": text}
+
+
+def _elicit_slot(session_state, slot_name, text):
+  session_state["dialogAction"] = {"type": "ElicitSlot", "slotToElicit": slot_name}
+  return {"sessionState": session_state, "messages": [_message(text)]}
+
+
+def _close(session_state, text):
+  session_state["dialogAction"] = {"type": "Close"}
+  session_state["intent"]["state"] = "Fulfilled"
+  return {"sessionState": session_state, "messages": [_message(text)]}
+
+
+def _ensure_session_attributes(session_state):
+  attrs = session_state.get("sessionAttributes")
+  if attrs is None:
+    attrs = {}
+    session_state["sessionAttributes"] = attrs
+  return attrs
+
+
+def _send_request_to_sqs(request_payload):
+  queue_url = os.environ["SQS_QUEUE_URL"]
+  sqs = boto3.client("sqs")
+  sqs.send_message(QueueUrl=queue_url, MessageBody=json.dumps(request_payload))
+
+
+def lambda_handler(event, context):
+  session_state = event.get("sessionState", {})
+  intent = session_state.get("intent", {})
+  intent_name = intent.get("name")
+
+  if intent_name == "GreetingIntent":
+    return _close(session_state, "Hi there, how can I help?")
+
+  if intent_name == "ThankYouIntent":
+    return _close(session_state, "You’re welcome.")
+
+  if intent_name != "DiningSuggestionsIntent":
+    return _close(session_state, "Sorry, I can’t help with that request.")
+
+  slots = intent.get("slots", {})
+
+  location = _get_slot_value(slots, "Location")
+  if location and location.lower() != SUPPORTED_LOCATION:
+    slots["Location"] = None
+    return _elicit_slot(session_state, "Location",
+                        "Sorry, I can only support Manhattan. Please enter a valid location.")
+
+  for slot_name in SLOT_ORDER:
+    if not _get_slot_value(slots, slot_name):
+      prompt_map = {
+        "Location": "What city or area are you looking to dine in?",
+        "Cuisine": "What cuisine would you like to try?",
+        "DiningTime": "What time would you like to dine?",
+        "NumberOfPeople": "How many people are in your party?",
+        "Email": "What email should I send the suggestions to?",
+      }
+      return _elicit_slot(session_state, slot_name, prompt_map[slot_name])
+
+  session_attrs = _ensure_session_attributes(session_state)
+  if session_attrs.get("requestSent") != "true":
+    payload = {
+      "location": location,
+      "cuisine": _get_slot_value(slots, "Cuisine"),
+      "dining_time": _get_slot_value(slots, "DiningTime"),
+      "party_size": _get_slot_value(slots, "NumberOfPeople"),
+      "email": _get_slot_value(slots, "Email"),
+    }
+    _send_request_to_sqs(payload)
+    session_attrs["requestSent"] = "true"
+
+  return _close(session_state, "You’re all set. Expect my suggestions shortly! Have a good day.")

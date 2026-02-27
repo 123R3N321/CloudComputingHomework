@@ -24,10 +24,10 @@ resource "aws_iam_role" "lex_role" {
 }
 
 resource "aws_lexv2models_bot_locale" "locale" {
-  bot_id                        = aws_lexv2models_bot.bot.id
-  bot_version                   = "DRAFT"
-  locale_id                     = var.locale
-  nlu_intent_confidence_threshold = 0.4
+  bot_id                          = aws_lexv2models_bot.bot.id
+  bot_version                     = "DRAFT"
+  locale_id                       = var.locale
+  n_lu_intent_confidence_threshold = 0.4
 
   voice_settings {
     voice_id = "Joanna"
@@ -39,16 +39,15 @@ resource "aws_lexv2models_intent" "greeting" {
   bot_version = "DRAFT"
   locale_id   = var.locale
   name        = "GreetingIntent"
-  sample_utterances {
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+  sample_utterance {
     utterance = "Hello"
   }
-  sample_utterances {
+  sample_utterance {
     utterance = "Hi"
   }
-  initial_response_setting {
-    code_hook {
-      enable_code_hook_invocation = true
-    }
+  dialog_code_hook {
+    enabled = true
   }
 }
 
@@ -57,16 +56,15 @@ resource "aws_lexv2models_intent" "thankyou" {
   bot_version = "DRAFT"
   locale_id   = var.locale
   name        = "ThankYouIntent"
-  sample_utterances {
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+  sample_utterance {
     utterance = "Thank you"
   }
-  sample_utterances {
+  sample_utterance {
     utterance = "Thanks"
   }
-  initial_response_setting {
-    code_hook {
-      enable_code_hook_invocation = true
-    }
+  dialog_code_hook {
+    enabled = true
   }
 }
 
@@ -75,16 +73,95 @@ resource "aws_lexv2models_intent" "dining" {
   bot_version = "DRAFT"
   locale_id   = var.locale
   name        = "DiningSuggestionsIntent"
-  sample_utterances {
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+  sample_utterance {
     utterance = "I need some restaurant suggestions"
   }
-  sample_utterances {
+  sample_utterance {
     utterance = "Find me a place to eat"
   }
-  initial_response_setting {
-    code_hook {
-      enable_code_hook_invocation = true
-    }
+  dialog_code_hook {
+    enabled = true
+  }
+}
+
+resource "aws_lexv2models_slot_type" "location" {
+  bot_id      = aws_lexv2models_bot.bot.id
+  bot_version = "DRAFT"
+  locale_id   = var.locale
+  name        = "LocationType"
+  parent_slot_type_signature = "AMAZON.City"
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+
+  value_selection_setting {
+    resolution_strategy = "OriginalValue"
+  }
+}
+
+resource "aws_lexv2models_slot_type" "cuisine" {
+  bot_id      = aws_lexv2models_bot.bot.id
+  bot_version = "DRAFT"
+  locale_id   = var.locale
+  name        = "CuisineType"
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+
+  value_selection_setting {
+    resolution_strategy = "OriginalValue"
+  }
+
+  slot_type_values {
+    sample_value { value = "Chinese" }
+  }
+  slot_type_values {
+    sample_value { value = "Italian" }
+  }
+  slot_type_values {
+    sample_value { value = "Japanese" }
+  }
+  slot_type_values {
+    sample_value { value = "Mexican" }
+  }
+  slot_type_values {
+    sample_value { value = "Thai" }
+  }
+}
+
+resource "aws_lexv2models_slot_type" "dining_time" {
+  bot_id      = aws_lexv2models_bot.bot.id
+  bot_version = "DRAFT"
+  locale_id   = var.locale
+  name        = "DiningTimeType"
+  parent_slot_type_signature = "AMAZON.Time"
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+
+  value_selection_setting {
+    resolution_strategy = "OriginalValue"
+  }
+}
+
+resource "aws_lexv2models_slot_type" "party_size" {
+  bot_id      = aws_lexv2models_bot.bot.id
+  bot_version = "DRAFT"
+  locale_id   = var.locale
+  name        = "PartySizeType"
+  parent_slot_type_signature = "AMAZON.Number"
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+
+  value_selection_setting {
+    resolution_strategy = "OriginalValue"
+  }
+}
+
+resource "aws_lexv2models_slot_type" "email" {
+  bot_id      = aws_lexv2models_bot.bot.id
+  bot_version = "DRAFT"
+  locale_id   = var.locale
+  name        = "EmailType"
+  parent_slot_type_signature = "AMAZON.EmailAddress"
+  depends_on  = [aws_lexv2models_bot_locale.locale]
+
+  value_selection_setting {
+    resolution_strategy = "OriginalValue"
   }
 }
 
@@ -94,17 +171,96 @@ resource "aws_lexv2models_slot" "location" {
   locale_id   = var.locale
   intent_id   = aws_lexv2models_intent.dining.intent_id
   name        = "Location"
-  slot_type_id = var.slot_type_ids["location"]
+  slot_type_id = aws_lexv2models_slot_type.location.slot_type_id
+  depends_on  = [
+    aws_lexv2models_bot_locale.locale,
+    aws_lexv2models_intent.dining,
+    aws_lexv2models_slot_type.location
+  ]
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
+      allow_interrupt = true
+      message_selection_strategy = "Random"
       max_retries = 2
-      message_groups {
+      message_group {
         message {
           plain_text_message {
             value = "What city or area are you looking to dine in?"
           }
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Initial"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry1"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry2"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
         }
       }
     }
@@ -117,17 +273,96 @@ resource "aws_lexv2models_slot" "cuisine" {
   locale_id   = var.locale
   intent_id   = aws_lexv2models_intent.dining.intent_id
   name        = "Cuisine"
-  slot_type_id = var.slot_type_ids["cuisine"]
+  slot_type_id = aws_lexv2models_slot_type.cuisine.slot_type_id
+  depends_on  = [
+    aws_lexv2models_bot_locale.locale,
+    aws_lexv2models_intent.dining,
+    aws_lexv2models_slot_type.cuisine
+  ]
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
+      allow_interrupt = true
+      message_selection_strategy = "Random"
       max_retries = 2
-      message_groups {
+      message_group {
         message {
           plain_text_message {
             value = "What cuisine would you like to try?"
           }
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Initial"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry1"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry2"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
         }
       }
     }
@@ -140,17 +375,96 @@ resource "aws_lexv2models_slot" "dining_time" {
   locale_id   = var.locale
   intent_id   = aws_lexv2models_intent.dining.intent_id
   name        = "DiningTime"
-  slot_type_id = var.slot_type_ids["dining_time"]
+  slot_type_id = aws_lexv2models_slot_type.dining_time.slot_type_id
+  depends_on  = [
+    aws_lexv2models_bot_locale.locale,
+    aws_lexv2models_intent.dining,
+    aws_lexv2models_slot_type.dining_time
+  ]
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
+      allow_interrupt = true
+      message_selection_strategy = "Random"
       max_retries = 2
-      message_groups {
+      message_group {
         message {
           plain_text_message {
             value = "What time would you like to dine?"
           }
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Initial"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry1"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry2"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
         }
       }
     }
@@ -163,17 +477,96 @@ resource "aws_lexv2models_slot" "party_size" {
   locale_id   = var.locale
   intent_id   = aws_lexv2models_intent.dining.intent_id
   name        = "NumberOfPeople"
-  slot_type_id = var.slot_type_ids["party_size"]
+  slot_type_id = aws_lexv2models_slot_type.party_size.slot_type_id
+  depends_on  = [
+    aws_lexv2models_bot_locale.locale,
+    aws_lexv2models_intent.dining,
+    aws_lexv2models_slot_type.party_size
+  ]
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
+      allow_interrupt = true
+      message_selection_strategy = "Random"
       max_retries = 2
-      message_groups {
+      message_group {
         message {
           plain_text_message {
             value = "How many people are in your party?"
           }
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Initial"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry1"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry2"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
         }
       }
     }
@@ -186,46 +579,99 @@ resource "aws_lexv2models_slot" "email" {
   locale_id   = var.locale
   intent_id   = aws_lexv2models_intent.dining.intent_id
   name        = "Email"
-  slot_type_id = var.slot_type_ids["email"]
+  slot_type_id = aws_lexv2models_slot_type.email.slot_type_id
+  depends_on  = [
+    aws_lexv2models_bot_locale.locale,
+    aws_lexv2models_intent.dining,
+    aws_lexv2models_slot_type.email
+  ]
 
   value_elicitation_setting {
     slot_constraint = "Required"
     prompt_specification {
+      allow_interrupt = true
+      message_selection_strategy = "Random"
       max_retries = 2
-      message_groups {
+      message_group {
         message {
           plain_text_message {
             value = "What email should I send the suggestions to?"
           }
         }
       }
-    }
-  }
-}
-
-resource "aws_lexv2models_bot_version" "version" {
-  bot_id = aws_lexv2models_bot.bot.id
-  locale_specification = {
-    (var.locale) = {
-      source_bot_version = "DRAFT"
-    }
-  }
-}
-
-resource "aws_lexv2models_bot_alias" "alias" {
-  bot_id          = aws_lexv2models_bot.bot.id
-  bot_alias_name  = "prod"
-  bot_version     = aws_lexv2models_bot_version.version.bot_version
-  bot_alias_locale_settings {
-    locale_id = var.locale
-    bot_alias_locale_setting {
-      enabled = true
-      code_hook_specification {
-        lambda_code_hook {
-          lambda_arn = var.lambda_hook_arn
-          code_hook_interface_version = "1.0"
+      prompt_attempts_specification {
+        map_block_key = "Initial"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry1"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
+        }
+      }
+      prompt_attempts_specification {
+        map_block_key = "Retry2"
+        allow_interrupt = true
+        allowed_input_types {
+          allow_audio_input = true
+          allow_dtmf_input  = true
+        }
+        audio_and_dtmf_input_specification {
+          start_timeout_ms = 4000
+          audio_specification {
+            end_timeout_ms = 640
+            max_length_ms  = 15000
+          }
+          dtmf_specification {
+            deletion_character = "*"
+            end_character      = "#"
+            end_timeout_ms     = 5000
+            max_length         = 513
+          }
+        }
+        text_input_specification {
+          start_timeout_ms = 30000
         }
       }
     }
   }
 }
+

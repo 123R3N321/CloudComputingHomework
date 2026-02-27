@@ -16,16 +16,30 @@ variable "runtime" {
 variable "s3_bucket" {
   type        = string
   description = "S3 bucket containing the deployment package."
+  default     = null
 }
 
 variable "s3_key" {
   type        = string
   description = "S3 key of the deployment package."
+  default     = null
 }
 
 variable "s3_object_version" {
   type        = string
   description = "S3 object version for the deployment package."
+  default     = null
+}
+
+variable "filename" {
+  type        = string
+  description = "Local filename of the deployment package."
+  default     = null
+}
+
+variable "source_code_hash" {
+  type        = string
+  description = "Base64-encoded SHA256 hash of the package."
   default     = null
 }
 

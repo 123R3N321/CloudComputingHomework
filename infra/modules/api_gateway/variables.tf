@@ -8,6 +8,11 @@ variable "stage_name" {
   description = "Stage name."
 }
 
+variable "region" {
+  type        = string
+  description = "AWS region for invoke URL."
+}
+
 variable "swagger_template" {
   type        = string
   description = "Path to swagger template file."
