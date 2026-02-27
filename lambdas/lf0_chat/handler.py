@@ -79,9 +79,27 @@ def lambda_handler(event, context):
       "slotToElicit": dialog_action.get("slotToElicit"),
       "messagesCount": len(lex_response.get("messages", []) or []),
     }))
-    lex_messages = lex_response.get("messages", [])
+    lex_messages = lex_response.get("messages", []) or []
     if not lex_messages:
-      raise ValueError("Empty Lex response")
+      intent_name = intent.get("name") if isinstance(intent, dict) else None
+      slot_to_elicit = dialog_action.get("slotToElicit")
+      slot_prompt_map = {
+        "Location": "What city or area are you looking to dine in?",
+        "Cuisine": "What cuisine would you like to try?",
+        "DiningTime": "What time would you like to dine?",
+        "NumberOfPeople": "How many people are in your party?",
+        "Email": "What email should I send the suggestions to?",
+      }
+      if intent_name == "FallbackIntent":
+        text_reply = (
+          "Sorry, I didn’t get that. You can say: "
+          "'I need some restaurant suggestions' or 'Find me a place to eat.'"
+        )
+      elif slot_to_elicit in slot_prompt_map:
+        text_reply = slot_prompt_map[slot_to_elicit]
+      else:
+        text_reply = "Sorry, I didn’t get that. Please try again."
+      lex_messages = [{"content": text_reply}]
 
     out_messages = [
       {
