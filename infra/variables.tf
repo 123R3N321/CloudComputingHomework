@@ -88,6 +88,42 @@ variable "dynamodb_table_name" {
   default     = "yelp-restaurants"
 }
 
+variable "opensearch_domain_name" {
+  type        = string
+  description = "OpenSearch domain name."
+  default     = "yelp-restaurants"
+}
+
+variable "opensearch_engine_version" {
+  type        = string
+  description = "OpenSearch engine version."
+  default     = "OpenSearch_2.11"
+}
+
+variable "opensearch_instance_type" {
+  type        = string
+  description = "OpenSearch instance type."
+  default     = "t3.small.search"
+}
+
+variable "opensearch_instance_count" {
+  type        = number
+  description = "OpenSearch instance count."
+  default     = 1
+}
+
+variable "opensearch_volume_size" {
+  type        = number
+  description = "OpenSearch EBS volume size in GiB."
+  default     = 10
+}
+
+variable "opensearch_index_name" {
+  type        = string
+  description = "OpenSearch index name for restaurants."
+  default     = "restaurants"
+}
+
 variable "sqs_queue_name" {
   type        = string
   description = "SQS queue name for dining requests."

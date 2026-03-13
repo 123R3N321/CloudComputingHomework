@@ -17,6 +17,40 @@ module "dynamodb" {
   table_name  = var.dynamodb_table_name
 }
 
+module "opensearch" {
+  source                 = "./modules/opensearch"
+  domain_name            = var.opensearch_domain_name
+  engine_version         = var.opensearch_engine_version
+  instance_type          = var.opensearch_instance_type
+  instance_count         = var.opensearch_instance_count
+  volume_size            = var.opensearch_volume_size
+}
+
+data "aws_iam_policy_document" "opensearch_access" {
+  statement {
+    effect = "Allow"
+    actions = [
+      "es:ESHttpGet",
+      "es:ESHttpPost",
+      "es:ESHttpPut",
+      "es:ESHttpDelete"
+    ]
+    resources = ["${module.opensearch.arn}/*"]
+    principals {
+      type        = "AWS"
+      identifiers = [
+        "arn:aws:iam::${var.account_id}:root",
+        module.lambda_lf2.role_arn
+      ]
+    }
+  }
+}
+
+resource "aws_opensearch_domain_policy" "opensearch_access" {
+  domain_name     = var.opensearch_domain_name
+  access_policies = data.aws_iam_policy_document.opensearch_access.json
+}
+
 data "aws_iam_policy_document" "lf0_policy" {
   statement {
     effect = "Allow"
@@ -45,6 +79,15 @@ data "aws_iam_policy_document" "lf1_policy" {
       "dynamodb:Scan"
     ]
     resources = [module.dynamodb.table_arn]
+  }
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "es:ESHttpGet",
+      "es:ESHttpPost"
+    ]
+    resources = ["${module.opensearch.arn}/*"]
   }
 }
 
@@ -139,6 +182,8 @@ module "lambda_lf2" {
     SQS_QUEUE_URL         = module.sqs.queue_url
     DYNAMODB_TABLE_NAME   = module.dynamodb.table_name
     SES_EMAIL_IDENTITY    = var.ses_email_identity
+    OPENSEARCH_ENDPOINT   = module.opensearch.endpoint
+    OPENSEARCH_INDEX      = var.opensearch_index_name
   }
 }
 

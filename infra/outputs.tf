@@ -22,3 +22,8 @@ output "dynamodb_table_name" {
   value       = module.dynamodb.table_name
   description = "DynamoDB table name."
 }
+
+output "opensearch_endpoint" {
+  value       = module.opensearch.endpoint
+  description = "OpenSearch domain endpoint."
+}

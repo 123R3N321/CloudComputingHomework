@@ -83,14 +83,23 @@ def _send_request_to_sqs(request_payload):
 def _fetch_restaurants(table_name, cuisine, sample_size=3):
   dynamodb = boto3.resource("dynamodb")
   table = dynamodb.Table(table_name)
-  response = table.scan(
-    FilterExpression=boto3.dynamodb.conditions.Attr("cuisine").eq(cuisine)
-  )
+  normalized = cuisine.strip() if cuisine else ""
+  variants = {normalized, normalized.lower(), normalized.title(), normalized.upper()}
+  variants.discard("")
+  if not variants:
+    return []
+
+  filter_expr = None
+  for variant in variants:
+    expr = boto3.dynamodb.conditions.Attr("cuisine").eq(variant)
+    filter_expr = expr if filter_expr is None else filter_expr | expr
+
+  response = table.scan(FilterExpression=filter_expr)
   items = response.get("Items", [])
   while "LastEvaluatedKey" in response and len(items) < 200:
     response = table.scan(
       ExclusiveStartKey=response["LastEvaluatedKey"],
-      FilterExpression=boto3.dynamodb.conditions.Attr("cuisine").eq(cuisine)
+      FilterExpression=filter_expr
     )
     items.extend(response.get("Items", []))
   if not items:
